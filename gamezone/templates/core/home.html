@@ -25,8 +25,8 @@
                 <span>{{ featured_game.playtime }}</span>
             </div>
             <div class="hero-actions">
-                <a class="button-primary" href="{{ featured_game.get_absolute_url }}">View Experience</a>
-                <a class="button-secondary" href="{% url 'browse' %}">Browse Library</a>
+                <a class="button-primary" href="{% url 'book-station' %}">Book Gaming Slot</a>
+                <a class="button-secondary" href="{% url 'cafeteria' %}">Order Food</a>
             </div>
         </div>
         <div class="hero-side-card glass-card">
@@ -51,20 +51,20 @@
 
 <section class="stats-grid">
     <article class="stat-card glass-card">
+        <span class="stat-value">12+ Rigs</span>
+        <span class="stat-label">Gaming Stations</span>
+    </article>
+    <article class="stat-card glass-card">
         <span class="stat-value">{{ total_games }}</span>
-        <span class="stat-label">Games in library</span>
+        <span class="stat-label">Games in catalog</span>
     </article>
     <article class="stat-card glass-card">
-        <span class="stat-value">{{ total_reviews }}</span>
-        <span class="stat-label">Community reviews</span>
-    </article>
-    <article class="stat-card glass-card">
-        <span class="stat-value">{{ total_platforms }}</span>
-        <span class="stat-label">Supported platforms</span>
+        <span class="stat-value">8+ Items</span>
+        <span class="stat-label">Cafeteria Menu</span>
     </article>
     <article class="stat-card glass-card">
         <span class="stat-value">24/7</span>
-        <span class="stat-label">Discovery energy</span>
+        <span class="stat-label">Gamer Energy</span>
     </article>
 </section>
 

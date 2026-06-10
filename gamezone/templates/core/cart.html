@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}DEMON ZONE | Cart Checkout{% endblock %}
+
+{% block content %}
+<section class="browse-header glass-card" style="margin-bottom: 2rem;">
+    <div>
+        <span class="eyebrow">Cafeteria Tray</span>
+        <h1>Review your food order</h1>
+        <p>Ensure your items are correct, enter your gaming seat or table, and complete your order.</p>
+    </div>
+</section>
+
+{% if cart_items %}
+<div class="review-layout" style="display: grid; grid-template-columns: 1.7fr 1fr; gap: 2rem;">
+    
+    <!-- Left panel: Cart Items List -->
+    <div class="glass-card review-card" style="padding: 1.5rem;">
+        <div class="section-heading compact">
+            <div>
+                <span class="eyebrow">Details</span>
+                <h2>Items in your tray</h2>
+            </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+            {% for item in cart_items %}
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-bottom: 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.06);">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <img src="{{ item.food_item.image_url }}" alt="{{ item.food_item.name }}" 
+                             style="width: 70px; height: 70px; object-fit: cover; border-radius: 0.75rem; border: 1px solid rgba(255,255,255,0.08);">
+                        <div>
+                            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 1.05rem; margin: 0 0 0.25rem;">{{ item.food_item.name }}</h4>
+                            <p style="margin: 0; color: var(--muted); font-size: 0.85rem;">Unit price: Rs. {{ item.food_item.price }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Quantity Control Buttons -->
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div style="display: flex; align-items: center; background: rgba(7, 10, 23, 0.65); border: 1px solid rgba(255,255,255,0.1); border-radius: 0.75rem; overflow: hidden;">
+                            <a href="{% url 'cart-remove' item.food_item.id %}" 
+                               style="padding: 0.5rem 0.85rem; color: var(--muted); font-weight: bold; transition: all 0.2s;"
+                               onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--muted)'">-</a>
+                            <span style="padding: 0.5rem 0.5rem; font-weight: 700; min-width: 20px; text-align: center;">{{ item.quantity }}</span>
+                            <a href="{% url 'cart-add' item.food_item.id %}" 
+                               style="padding: 0.5rem 0.85rem; color: var(--muted); font-weight: bold; transition: all 0.2s;"
+                               onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--muted)'">+</a>
+                        </div>
+                        <strong style="font-family: 'Orbitron', sans-serif; font-size: 1.1rem; color: var(--text); min-width: 90px; text-align: right;">
+                            Rs. {{ item.total_price|floatformat:2 }}
+                        </strong>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <div style="margin-top: 1.5rem; display: flex; justify-content: space-between;">
+            <a href="{% url 'cafeteria' %}" style="color: var(--accent); font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem;">
+                ← Back to Cafeteria Menu
+            </a>
+        </div>
+    </div>
+
+    <!-- Right panel: Checkout Details Form -->
+    <form action="{% url 'checkout' %}" method="post" class="glass-card review-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        {% csrf_token %}
+        <div>
+            <div class="section-heading compact">
+                <div>
+                    <span class="eyebrow">Delivery</span>
+                    <h2>Checkout details</h2>
+                </div>
+            </div>
+
+            <!-- Table or Station Location Field -->
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label for="table_or_station" style="display: block; margin-bottom: 0.5rem; color: var(--muted);">Where are you gaming? (Seat / Table No.)</label>
+                <input type="text" name="table_or_station" id="table_or_station" placeholder="e.g. PC VIP Seat 3 or Table 4" required
+                       style="width: 100%; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(7, 10, 23, 0.65); color: var(--text); border-radius: 1rem; padding: 0.95rem 1rem; outline: none;">
+                <small style="color: var(--muted); display: block; margin-top: 0.4rem; font-size: 0.8rem;">
+                    We will deliver your hot snacks and chilled drinks directly to this location.
+                </small>
+            </div>
+
+            <!-- Final Price Summary Box -->
+            <div style="padding: 1.25rem; border-radius: 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); margin-bottom: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <span style="font-family: 'Orbitron', sans-serif; text-transform: uppercase; font-size: 0.9rem; color: var(--accent);">Grand Total</span>
+                    <strong style="font-family: 'Orbitron', sans-serif; font-size: 1.65rem; color: var(--text);">Rs. {{ total_price|floatformat:2 }}</strong>
+                </div>
+            </div>
+
+            <p class="muted" style="font-size: 0.85rem; line-height: 1.5;">
+                * Payment will be processed at the gaming station or cafeteria counter. Food is prepared fresh upon order placement.
+            </p>
+        </div>
+
+        <div style="margin-top: 2rem;">
+            <button class="button-primary" type="submit" style="width: 100%; padding: 1.1rem; border-radius: 999px;">
+                Place Cafeteria Order
+            </button>
+        </div>
+    </form>
+</div>
+
+{% else %}
+<section class="glass-card empty-card" style="text-align: center; padding: 3rem;">
+    <h3>Your cafeteria tray is empty</h3>
+    <p style="margin-bottom: 1.5rem;">You haven't added any bites or drinks to your tray yet. Head over to the Cafeteria Menu to select from our premium listings.</p>
+    <a href="{% url 'cafeteria' %}" class="button-primary">Go to Cafeteria Menu</a>
+</section>
+{% endif %}
+
+{% endblock %}

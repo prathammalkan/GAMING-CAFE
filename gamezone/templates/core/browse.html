@@ -4,26 +4,29 @@
 
 {% block content %}
 <section class="browse-header glass-card">
-    <div>
-        <span class="eyebrow">Discover</span>
-        <h1>Browse premium titles</h1>
-        <p>Search the collection, explore by genre, and sort by critical heat or release recency.</p>
+    <div class="browse-header-row">
+        <div>
+            <span class="eyebrow">Discover</span>
+            <h1>Browse arena titles</h1>
+            <p>Search the collection, filter by arena or platform, and sort by rating, recency, or price.</p>
+        </div>
+        <span class="chip">{{ total_results }} title{{ total_results|pluralize }} found</span>
     </div>
     <form class="filter-grid" method="get">
-        <input type="text" name="q" value="{{ filters.q }}" placeholder="Search by title, studio, or genre">
-        <select name="genre">
+        <input type="text" name="q" value="{{ filters.q }}" placeholder="Search by title, studio, or genre" aria-label="Search games">
+        <select name="genre" aria-label="Filter by genre">
             <option value="">All genres</option>
             {% for genre in genres %}
                 <option value="{{ genre.slug }}" {% if filters.genre == genre.slug %}selected{% endif %}>{{ genre.name }}</option>
             {% endfor %}
         </select>
-        <select name="platform">
+        <select name="platform" aria-label="Filter by platform">
             <option value="">All platforms</option>
             {% for platform in platforms %}
                 <option value="{{ platform.slug }}" {% if filters.platform == platform.slug %}selected{% endif %}>{{ platform.name }}</option>
             {% endfor %}
         </select>
-        <select name="sort">
+        <select name="sort" aria-label="Sort games">
             <option value="featured" {% if filters.sort == "featured" %}selected{% endif %}>Featured</option>
             <option value="rating" {% if filters.sort == "rating" %}selected{% endif %}>Top rated</option>
             <option value="latest" {% if filters.sort == "latest" %}selected{% endif %}>Latest</option>
@@ -40,8 +43,21 @@
     {% empty %}
         <article class="empty-card glass-card">
             <h3>No games match these filters</h3>
-            <p>Try clearing one of the filters or add more titles from the admin panel.</p>
+            <p>Try clearing one of the filters or exploring all titles.</p>
+            <a class="button-secondary button-sm" href="{% url 'browse' %}">Reset filters</a>
         </article>
     {% endfor %}
 </section>
+
+{% if page_obj.has_other_pages %}
+    <nav class="pagination-bar" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+            <a class="button-secondary button-sm" href="?q={{ filters.q|urlencode }}&genre={{ filters.genre|urlencode }}&platform={{ filters.platform|urlencode }}&sort={{ filters.sort|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+        <span class="chip">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+            <a class="button-secondary button-sm" href="?q={{ filters.q|urlencode }}&genre={{ filters.genre|urlencode }}&platform={{ filters.platform|urlencode }}&sort={{ filters.sort|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>
+        {% endif %}
+    </nav>
+{% endif %}
 {% endblock %}

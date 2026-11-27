@@ -5,15 +5,15 @@
 {% block content %}
 <section class="auth-shell">
     <div class="glass-card auth-card">
-        <span class="eyebrow">Join the library</span>
+        <span class="eyebrow">Join the arena</span>
         <h1>Create your DEMON ZONE account</h1>
-        <p>Save favorites, publish reviews, and shape your own premium game collection.</p>
+        <p class="muted">Book high-refresh stations, order cafeteria bites, save favorites, and publish reviews.</p>
         <form method="post" class="auth-form">
             {% csrf_token %}
             {{ form.as_p }}
-            <button class="button-primary" type="submit">Create account</button>
+            <button class="button-primary button-block" type="submit">Create account</button>
         </form>
-        <p class="muted">Already registered? <a class="text-link" href="{% url 'login' %}">Login instead</a></p>
+        <p class="muted" style="margin-top: 1.25rem;">Already registered? <a class="text-link" href="{% url 'login' %}">Login instead</a></p>
     </div>
 </section>
 {% endblock %}

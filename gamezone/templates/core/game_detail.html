@@ -4,7 +4,7 @@
 
 {% block content %}
 <section class="detail-hero glass-card">
-    <div class="detail-backdrop" style="background-image: linear-gradient(135deg, rgba(7, 10, 23, 0.2), rgba(7, 10, 23, 0.88)), url('{{ game.banner_url }}');"></div>
+    <div class="detail-backdrop" style="background-image: linear-gradient(135deg, rgba(7, 10, 23, 0.25), rgba(7, 10, 23, 0.9)), url('{{ game.banner_url }}');"></div>
     <div class="detail-grid">
         <div class="detail-copy">
             <span class="eyebrow">{{ game.hero_badge }}</span>
@@ -23,10 +23,11 @@
                 {% endfor %}
             </div>
             <div class="hero-actions">
+                <a class="button-primary" href="{% url 'book-station' %}?game={{ game.id }}">Book slot for this game</a>
                 <form action="{% url 'toggle-wishlist' game.slug %}" method="post">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.path }}">
-                    <button class="button-primary" type="submit">
+                    <button class="button-secondary" type="submit">
                         {% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}
                     </button>
                 </form>
@@ -43,8 +44,14 @@
                 <span>Player rating</span>
                 <strong>{{ game.player_rating }}/5</strong>
             </div>
+            {% if review_stats.count %}
+                <div class="side-stat">
+                    <span>Community avg</span>
+                    <strong>{{ review_stats.average|floatformat:1 }}/5 ({{ review_stats.count }})</strong>
+                </div>
+            {% endif %}
             <div class="side-stat">
-                <span>Price</span>
+                <span>Session rate</span>
                 <strong>Rs. {{ game.active_price }}</strong>
             </div>
             <div class="platform-list">
@@ -56,7 +63,7 @@
     </div>
 </section>
 
-{% if game.trailer_url %}
+{% if game.embed_trailer_url %}
     <section class="media-showcase glass-card">
         <div class="section-heading compact">
             <div>
@@ -65,7 +72,7 @@
             </div>
         </div>
         <div class="video-frame">
-            <iframe src="{{ game.trailer_url }}" title="{{ game.title }} trailer" allowfullscreen></iframe>
+            <iframe src="{{ game.embed_trailer_url }}" title="{{ game.title }} trailer" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
         </div>
     </section>
 {% endif %}
@@ -73,7 +80,7 @@
 <section class="gallery-grid">
     {% for image in game.gallery.all %}
         <article class="gallery-card glass-card">
-            <img src="{{ image.image_url }}" alt="{{ image.caption|default:game.title }}">
+            <img src="{{ image.image_url }}" alt="{{ image.caption|default:game.title }}" loading="lazy">
             <p>{{ image.caption }}</p>
         </article>
     {% empty %}
@@ -97,7 +104,7 @@
                 <article class="review-item">
                     <div class="review-head">
                         <strong>{{ review.title }}</strong>
-                        <span>{{ review.score }}/5 by {{ review.user.username }}</span>
+                        <span class="chip">{{ review.score }}/5 by {{ review.user.username }}</span>
                     </div>
                     <p>{{ review.body }}</p>
                 </article>
@@ -110,15 +117,25 @@
         <div class="section-heading compact">
             <div>
                 <span class="eyebrow">Your take</span>
-                <h2>Write a review</h2>
+                <h2>{% if existing_review %}Update your review{% else %}Write a review{% endif %}</h2>
             </div>
         </div>
         {% if request.user.is_authenticated %}
             <form method="post" class="review-form">
                 {% csrf_token %}
                 {{ review_form.as_p }}
-                <button class="button-primary" type="submit">Publish review</button>
+                <div class="hero-actions">
+                    <button class="button-primary" type="submit">
+                        {% if existing_review %}Update review{% else %}Publish review{% endif %}
+                    </button>
+                </div>
             </form>
+            {% if existing_review %}
+                <form method="post" action="{% url 'delete-review' game.slug %}" data-confirm="Remove your review for {{ game.title }}?" style="margin-top: 0.75rem;">
+                    {% csrf_token %}
+                    <button class="button-danger-soft" type="submit">Delete my review</button>
+                </form>
+            {% endif %}
         {% else %}
             <p class="muted">Log in to publish a review and save games to your personal collection.</p>
             <a class="button-primary" href="{% url 'login' %}?next={{ request.path }}">Login to continue</a>

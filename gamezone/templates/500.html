@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}DEMON ZONE | Server Error{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+    <div class="glass-card auth-card" style="text-align: center;">
+        <span class="eyebrow">500 Server Error</span>
+        <h1>Something glitched on our end</h1>
+        <p class="muted">Our arena servers ran into an unexpected error. Please try again in a moment.</p>
+        <div class="hero-actions" style="justify-content: center;">
+            <a class="button-primary" href="{% url 'home' %}">Return Home</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

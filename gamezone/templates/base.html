@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="DEMON ZONE - High-performance gaming lounges, motion simulators, curated game catalog, and fresh cafeteria ordering.">
     <title>{% block title %}DEMON ZONE{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,35 +13,39 @@
 </head>
 <body>
     <div class="page-shell">
-        <div class="ambient ambient-a"></div>
-        <div class="ambient ambient-b"></div>
+        <div class="ambient ambient-a" aria-hidden="true"></div>
+        <div class="ambient ambient-b" aria-hidden="true"></div>
+
         <header class="site-header">
             <a class="brand" href="{% url 'home' %}">
-                <span class="brand-mark">DZ</span>
+                <span class="brand-mark" aria-hidden="true">DZ</span>
                 <span class="brand-copy">
                     <strong>DEMON ZONE</strong>
                     <small>Play in high definition taste</small>
                 </span>
             </a>
-            <nav class="site-nav">
-                <a href="{% url 'home' %}">Home</a>
-                <a href="{% url 'browse' %}">Browse</a>
-                <a href="{% url 'book-station' %}">Book Slot</a>
-                <a href="{% url 'cafeteria' %}" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+
+            <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
+                Menu
+            </button>
+
+            <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+                <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">Home</a>
+                <a href="{% url 'browse' %}" class="{% if request.resolver_match.url_name == 'browse' or request.resolver_match.url_name == 'game-detail' %}is-active{% endif %}">Browse</a>
+                <a href="{% url 'book-station' %}" class="{% if request.resolver_match.url_name == 'book-station' %}is-active{% endif %}">Book Slot</a>
+                <a href="{% url 'cafeteria' %}" class="{% if request.resolver_match.url_name == 'cafeteria' or request.resolver_match.url_name == 'cart' %}is-active{% endif %}">
                     Cafeteria
-                    {% if request.session.cart %}
-                        <span style="background: var(--accent); width: 8px; height: 8px; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px var(--accent);"></span>
-                    {% endif %}
+                    <span id="nav-cart-badge" class="cart-badge {% if cart_total_items <= 0 %}is-empty{% endif %}" aria-label="Items in tray">{{ cart_total_items }}</span>
                 </a>
                 {% if request.user.is_authenticated %}
-                    <a href="{% url 'wishlist' %}">Wishlist</a>
-                    <a href="{% url 'dashboard' %}">Dashboard</a>
+                    <a href="{% url 'wishlist' %}" class="{% if request.resolver_match.url_name == 'wishlist' %}is-active{% endif %}">Wishlist</a>
+                    <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">Dashboard</a>
                     <form action="{% url 'logout' %}" method="post">
                         {% csrf_token %}
                         <button type="submit" class="nav-button">Logout</button>
                     </form>
                 {% else %}
-                    <a href="{% url 'login' %}">Login</a>
+                    <a href="{% url 'login' %}" class="{% if request.resolver_match.url_name == 'login' %}is-active{% endif %}">Login</a>
                     <a class="nav-pill" href="{% url 'signup' %}">Join Now</a>
                 {% endif %}
             </nav>
@@ -48,9 +53,12 @@
 
         <main>
             {% if messages %}
-                <section class="flash-stack">
+                <section class="flash-stack" aria-live="polite">
                     {% for message in messages %}
-                        <div class="flash flash-{{ message.tags|default:'info' }}">{{ message }}</div>
+                        <div class="flash flash-{{ message.tags|default:'info' }}">
+                            <span>{{ message }}</span>
+                            <button type="button" class="flash-close" aria-label="Dismiss notification">&times;</button>
+                        </div>
                     {% endfor %}
                 </section>
             {% endif %}
@@ -60,19 +68,25 @@
         <footer class="site-footer">
             <div>
                 <h3>DEMON ZONE</h3>
-                <p>Curated gaming culture with blockbuster visuals, elite discovery, and a premium player experience.</p>
+                <p>Curated gaming culture with high-refresh PC arenas, next-gen consoles, motion simulators, and seat-side cafeteria service.</p>
             </div>
             <div class="footer-links">
                 <a href="{% url 'browse' %}">Explore library</a>
+                <a href="{% url 'book-station' %}">Book gaming slot</a>
+                <a href="{% url 'cafeteria' %}">Cafeteria menu</a>
                 {% if request.user.is_authenticated %}
                     <a href="{% url 'wishlist' %}">Saved games</a>
+                    <a href="{% url 'dashboard' %}">Player dashboard</a>
                 {% else %}
                     <a href="{% url 'signup' %}">Create account</a>
                 {% endif %}
-                <a href="/admin/">Admin</a>
+                {% if request.user.is_staff %}
+                    <a href="/admin/">Admin</a>
+                {% endif %}
             </div>
         </footer>
     </div>
-    <script src="{% static 'js/site.js' %}"></script>
+    <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+    <script src="{% static 'js/site.js' %}" defer></script>
 </body>
 </html>

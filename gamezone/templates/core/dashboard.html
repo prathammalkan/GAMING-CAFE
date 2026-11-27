@@ -7,19 +7,21 @@
     <article class="glass-card profile-card">
         <span class="eyebrow">Account</span>
         <h1>{{ request.user.username }}</h1>
-        <p>Track saved games, recent reviews, and your current discovery mood from one place.</p>
+        <p>Track saved games, recent reviews, upcoming station bookings, and cafeteria orders from one place.</p>
         <div class="hero-meta">
             <span>{{ request.user.date_joined|date:"M Y" }} member</span>
-            <span>{{ items|length }} saved</span>
-            <span>{{ reviews|length }} recent reviews</span>
+            <span>{{ wishlist_count }} saved</span>
+            <span>{{ review_count }} reviews</span>
         </div>
     </article>
+
     <article class="glass-card dashboard-panel">
         <div class="section-heading compact">
             <div>
                 <span class="eyebrow">Saved now</span>
                 <h2>Wishlist preview</h2>
             </div>
+            <a href="{% url 'wishlist' %}" class="text-link">View all</a>
         </div>
         {% for item in items %}
             <a class="dashboard-row" href="{{ item.game.get_absolute_url }}">
@@ -33,6 +35,7 @@
             <p class="muted">No saved games yet. Start exploring the library.</p>
         {% endfor %}
     </article>
+
     <article class="glass-card dashboard-panel">
         <div class="section-heading compact">
             <div>
@@ -42,8 +45,10 @@
         </div>
         {% for review in reviews %}
             <div class="dashboard-review">
-                <strong>{{ review.game.title }}</strong>
-                <span>{{ review.score }}/5</span>
+                <div class="review-head">
+                    <a href="{{ review.game.get_absolute_url }}" class="text-link"><strong>{{ review.game.title }}</strong></a>
+                    <span class="chip">{{ review.score }}/5</span>
+                </div>
                 <p>{{ review.body|truncatechars:120 }}</p>
             </div>
         {% empty %}
@@ -52,53 +57,48 @@
     </article>
 </section>
 
-<section style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.5rem; margin-top: 2rem;">
-    <!-- Gaming Bookings Panel -->
+<section class="dashboard-activity-grid">
     <article class="glass-card dashboard-panel">
         <div class="section-heading compact">
             <div>
                 <span class="eyebrow">Reservations</span>
-                <h2>Active Game Bookings</h2>
+                <h2>Game Bookings</h2>
             </div>
             <a href="{% url 'book-station' %}" class="text-link">Book another slot</a>
         </div>
-        
-        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+
+        <div class="activity-list">
             {% for booking in bookings %}
-                <div style="padding: 1.1rem; border-radius: 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
-                    <div>
-                        <strong style="font-family: 'Orbitron', sans-serif; font-size: 1.05rem; display: block; margin-bottom: 0.2rem; color: var(--text);">
-                            {{ booking.station.name }}
-                        </strong>
-                        <span style="font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 0.4rem;">
-                            Date: {{ booking.booking_date }} at {{ booking.start_time|time:"H:i" }} ({{ booking.duration_hours }} hr{{ booking.duration_hours|pluralize }})
-                        </span>
-                        {% if booking.game %}
-                            <span style="border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); font-size: 0.75rem; color: var(--muted); padding: 0.25rem 0.5rem; border-radius: 999px;">
-                                Playing: {{ booking.game.title }}
+                <div class="activity-card">
+                    <div class="activity-row">
+                        <div>
+                            <strong class="activity-title">{{ booking.station.name }}</strong>
+                            <span class="activity-meta">
+                                {{ booking.booking_date|date:"M d, Y" }} at {{ booking.start_time|time:"H:i" }} ({{ booking.duration_hours }} hr{{ booking.duration_hours|pluralize }})
                             </span>
-                        {% endif %}
-                    </div>
-                    <div style="text-align: right;">
-                        <span style="font-family: 'Orbitron', sans-serif; font-weight: 700; color: var(--text); display: block; margin-bottom: 0.3rem;">
-                            Rs. {{ booking.total_price }}
-                        </span>
-                        <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; padding: 0.25rem 0.55rem; border-radius: 999px; letter-spacing: 0.05em;
-                            {% if booking.status == 'CONFIRMED' %}background: rgba(70, 215, 172, 0.14); color: var(--accent-alt);
-                            {% elif booking.status == 'PENDING' %}background: rgba(255, 122, 60, 0.14); color: var(--accent);
-                            {% elif booking.status == 'COMPLETED' %}background: rgba(108, 140, 255, 0.16); color: #6c8cff;
-                            {% else %}background: rgba(240, 79, 120, 0.16); color: #f04f78;{% endif %}">
-                            {{ booking.get_status_display }}
-                        </span>
+                            {% if booking.game %}
+                                <span class="chip">Playing: {{ booking.game.title }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="activity-actions">
+                            <strong>Rs. {{ booking.total_price }}</strong>
+                            <span class="status-badge status-{{ booking.status|lower }}">{{ booking.get_status_display }}</span>
+                            {% if booking.can_cancel %}
+                                <form action="{% url 'cancel-booking' booking.id %}" method="post" data-confirm="Cancel your reservation at {{ booking.station.name }}?">
+                                    {% csrf_token %}
+                                    <button type="submit" class="button-danger-soft">Cancel</button>
+                                </form>
+                            {% endif %}
+                        </div>
                     </div>
                 </div>
             {% empty %}
-                <p class="muted">You have no active gaming reservations. Book a seat to hit high scores!</p>
+                <p class="muted">You have no gaming reservations yet. Book a seat to hit high scores!</p>
             {% endfor %}
         </div>
     </article>
 
-    <!-- Cafeteria Orders Panel -->
     <article class="glass-card dashboard-panel">
         <div class="section-heading compact">
             <div>
@@ -107,33 +107,32 @@
             </div>
             <a href="{% url 'cafeteria' %}" class="text-link">Order more food</a>
         </div>
-        
-        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+
+        <div class="activity-list">
             {% for order in food_orders %}
-                <div style="padding: 1.1rem; border-radius: 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                        <span style="font-family: 'Orbitron', sans-serif; font-size: 0.95rem; font-weight: bold; color: var(--text);">
-                            Order #{{ order.id }} - Seat {{ order.table_or_station }}
-                        </span>
-                        <span style="font-size: 0.72rem; text-transform: uppercase; font-weight: 700; padding: 0.25rem 0.55rem; border-radius: 999px; letter-spacing: 0.05em;
-                            {% if order.status == 'PENDING' %}background: rgba(255, 122, 60, 0.14); color: var(--accent);
-                            {% elif order.status == 'PREPARING' %}background: rgba(253, 187, 45, 0.14); color: #fdbb2d;
-                            {% elif order.status == 'COMPLETED' %}background: rgba(70, 215, 172, 0.14); color: var(--accent-alt);
-                            {% else %}background: rgba(240, 79, 120, 0.16); color: #f04f78;{% endif %}">
-                            {{ order.get_status_display }}
-                        </span>
+                <div class="activity-card">
+                    <div class="activity-row">
+                        <strong class="activity-title">Order #{{ order.id }} &middot; {{ order.table_or_station }}</strong>
+                        <span class="status-badge status-{{ order.status|lower }}">{{ order.get_status_display }}</span>
                     </div>
-                    
-                    <!-- Display items in the order -->
-                    <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 0.5rem; line-height: 1.4;">
+
+                    <p class="activity-meta">
                         {% for item in order.items.all %}
                             {{ item.quantity }}x {{ item.food_item.name }}{% if not forloop.last %}, {% endif %}
                         {% endfor %}
-                    </div>
-                    
-                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.5rem; margin-top: 0.5rem;">
+                    </p>
+
+                    <div class="activity-row">
                         <span class="muted">{{ order.created_at|date:"M d, Y H:i" }}</span>
-                        <strong style="color: var(--text); font-family: 'Orbitron', sans-serif;">Rs. {{ order.total_price }}</strong>
+                        <div class="activity-actions">
+                            <strong>Rs. {{ order.total_price }}</strong>
+                            {% if order.can_cancel %}
+                                <form action="{% url 'cancel-order' order.id %}" method="post" data-confirm="Cancel cafeteria order #{{ order.id }}?">
+                                    {% csrf_token %}
+                                    <button type="submit" class="button-danger-soft">Cancel Order</button>
+                                </form>
+                            {% endif %}
+                        </div>
                     </div>
                 </div>
             {% empty %}

@@ -1,9 +1,11 @@
 venv/
+.venv/
 __pycache__/
 *.py[cod]
 *.sqlite3
 .env
 .env.*
+!.env.example
 *.log
 .pytest_cache/
 .mypy_cache/
@@ -11,4 +13,4 @@ __pycache__/
 staticfiles/
 media/
 node_modules/
-.venv/
+.vercel/

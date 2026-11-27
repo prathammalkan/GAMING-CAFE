@@ -7,8 +7,9 @@
     <div>
         <span class="eyebrow">Personal shelf</span>
         <h1>Your wishlist</h1>
-        <p>Keep a sharp list of the games you want to return to next.</p>
+        <p class="muted">Keep a sharp list of the games you want to play on your next DEMON ZONE session.</p>
     </div>
+    <a href="{% url 'browse' %}" class="button-secondary button-sm">Explore Catalog</a>
 </section>
 
 <section class="card-grid">
@@ -18,6 +19,7 @@
         <article class="empty-card glass-card">
             <h3>Your wishlist is empty</h3>
             <p>Save standout titles from the game detail page and build your own collection.</p>
+            <a href="{% url 'browse' %}" class="button-primary button-sm">Browse Games</a>
         </article>
     {% endfor %}
 </section>

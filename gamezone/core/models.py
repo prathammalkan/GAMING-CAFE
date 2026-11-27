@@ -1,7 +1,16 @@
+from decimal import Decimal
+from urllib.parse import parse_qs, urlparse
+
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.urls import reverse
+
+
+hex_color_validator = RegexValidator(
+    regex=r"^#[0-9A-Fa-f]{6}$",
+    message="Enter a valid 6-digit hex color code (e.g. #FF5A36).",
+)
 
 
 class TimeStampedModel(models.Model):
@@ -15,7 +24,11 @@ class TimeStampedModel(models.Model):
 class Genre(TimeStampedModel):
     name = models.CharField(max_length=80, unique=True)
     slug = models.SlugField(unique=True)
-    accent_color = models.CharField(max_length=7, default="#FF5A36")
+    accent_color = models.CharField(
+        max_length=7,
+        default="#FF5A36",
+        validators=[hex_color_validator],
+    )
     icon = models.CharField(max_length=40, default="spark")
     description = models.TextField(blank=True)
 
@@ -48,17 +61,26 @@ class Game(TimeStampedModel):
     release_year = models.PositiveIntegerField()
     playtime = models.CharField(max_length=60, default="20+ hrs")
     age_rating = models.CharField(max_length=20, default="16+")
-    price = models.DecimalField(max_digits=8, decimal_places=2)
+    price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
     discount_price = models.DecimalField(
         max_digits=8,
         decimal_places=2,
         null=True,
         blank=True,
+        validators=[MinValueValidator(Decimal("0.00"))],
     )
     critic_score = models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(100)]
     )
-    player_rating = models.DecimalField(max_digits=3, decimal_places=1)
+    player_rating = models.DecimalField(
+        max_digits=3,
+        decimal_places=1,
+        validators=[MinValueValidator(Decimal("0.0")), MaxValueValidator(Decimal("5.0"))],
+    )
     is_featured = models.BooleanField(default=False)
     is_trending = models.BooleanField(default=False)
     is_new_release = models.BooleanField(default=False)
@@ -81,7 +103,35 @@ class Game(TimeStampedModel):
 
     @property
     def active_price(self):
-        return self.discount_price or self.price
+        return self.discount_price if self.discount_price is not None else self.price
+
+    @property
+    def embed_trailer_url(self):
+        """Return a safe embed URL for supported trailer hosts, or empty string."""
+        raw = (self.trailer_url or "").strip()
+        if not raw:
+            return ""
+        parsed = urlparse(raw)
+        if parsed.scheme != "https":
+            return ""
+        host = parsed.netloc.lower()
+        if host in {"www.youtube.com", "youtube.com", "m.youtube.com"}:
+            if parsed.path.startswith("/embed/"):
+                video_id = parsed.path.split("/embed/")[-1].split("/")[0]
+            else:
+                video_id = parse_qs(parsed.query).get("v", [""])[0]
+            return f"https://www.youtube-nocookie.com/embed/{video_id}" if video_id else ""
+        if host == "www.youtube-nocookie.com" and parsed.path.startswith("/embed/"):
+            return raw
+        if host == "youtu.be":
+            video_id = parsed.path.strip("/").split("/")[0]
+            return f"https://www.youtube-nocookie.com/embed/{video_id}" if video_id else ""
+        if host in {"vimeo.com", "www.vimeo.com"}:
+            video_id = parsed.path.strip("/").split("/")[0]
+            return f"https://player.vimeo.com/video/{video_id}" if video_id.isdigit() else ""
+        if host == "player.vimeo.com" and parsed.path.startswith("/video/"):
+            return raw
+        return ""
 
 
 class GalleryImage(TimeStampedModel):
@@ -140,7 +190,12 @@ class GamingStation(TimeStampedModel):
     ]
     name = models.CharField(max_length=100, unique=True)
     station_type = models.CharField(max_length=20, choices=STATION_TYPES)
-    price_per_hour = models.DecimalField(max_digits=8, decimal_places=2, default=100.00)
+    price_per_hour = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=Decimal("100.00"),
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
     is_available = models.BooleanField(default=True)
 
     class Meta:
@@ -162,8 +217,15 @@ class GameBooking(TimeStampedModel):
     station = models.ForeignKey(GamingStation, on_delete=models.CASCADE, related_name="bookings")
     booking_date = models.DateField()
     start_time = models.TimeField()
-    duration_hours = models.PositiveIntegerField(default=1)
-    total_price = models.DecimalField(max_digits=8, decimal_places=2)
+    duration_hours = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(12)],
+    )
+    total_price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="CONFIRMED")
 
     class Meta:
@@ -171,6 +233,10 @@ class GameBooking(TimeStampedModel):
 
     def __str__(self):
         return f"{self.user.username} - {self.station.name} on {self.booking_date} at {self.start_time}"
+
+    @property
+    def can_cancel(self):
+        return self.status in {"PENDING", "CONFIRMED"}
 
 
 class FoodItem(TimeStampedModel):
@@ -183,9 +249,15 @@ class FoodItem(TimeStampedModel):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(unique=True)
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
-    price = models.DecimalField(max_digits=8, decimal_places=2)
+    price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
     description = models.TextField(blank=True)
-    image_url = models.URLField(default="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80")
+    image_url = models.URLField(
+        default="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80"
+    )
     is_available = models.BooleanField(default=True)
 
     class Meta:
@@ -205,7 +277,12 @@ class FoodOrder(TimeStampedModel):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="food_orders")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="PENDING")
     table_or_station = models.CharField(max_length=100, help_text="e.g. Table 5 or PC Cabin Seat 1")
-    total_price = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
+    total_price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
 
     class Meta:
         ordering = ["-created_at"]
@@ -213,12 +290,23 @@ class FoodOrder(TimeStampedModel):
     def __str__(self):
         return f"Order #{self.id} by {self.user.username} - Status: {self.status}"
 
+    @property
+    def can_cancel(self):
+        return self.status == "PENDING"
+
 
 class FoodOrderItem(TimeStampedModel):
     order = models.ForeignKey(FoodOrder, on_delete=models.CASCADE, related_name="items")
     food_item = models.ForeignKey(FoodItem, on_delete=models.CASCADE)
-    quantity = models.PositiveIntegerField(default=1)
-    price = models.DecimalField(max_digits=8, decimal_places=2)
+    quantity = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(50)],
+    )
+    price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
 
     def __str__(self):
         return f"{self.quantity}x {self.food_item.name} for Order #{self.order.id}"

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}DEMON ZONE | Dashboard{% endblock %}
+{% block meta_robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
 <section class="dashboard-grid">
@@ -140,5 +141,23 @@
             {% endfor %}
         </div>
     </article>
+</section>
+
+<section class="glass-card dashboard-panel mt-md">
+    <div class="section-heading compact">
+        <div>
+            <span class="eyebrow">Privacy &amp; Data Rights (DPDP Act 2023)</span>
+            <h2>Manage your personal data</h2>
+        </div>
+    </div>
+    <p class="muted">Download a machine-readable JSON copy of your profile, bookings, orders, reviews, and wishlist, or permanently delete your account.</p>
+    <div class="hero-actions">
+        <a href="{% url 'account-export' %}" class="button-secondary button-sm">Export My Data (JSON)</a>
+    </div>
+    <form action="{% url 'account-delete' %}" method="post" class="auth-form mt-md" data-confirm="Permanently delete your DEMON ZONE account and all personal records? This cannot be undone.">
+        {% csrf_token %}
+        {{ delete_form.as_p }}
+        <button type="submit" class="button-danger-soft">Delete My Account</button>
+    </form>
 </section>
 {% endblock %}

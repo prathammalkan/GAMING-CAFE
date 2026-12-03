@@ -4,14 +4,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="DEMON ZONE - High-performance gaming lounges, motion simulators, curated game catalog, and fresh cafeteria ordering.">
+    {% block meta_description %}<meta name="description" content="DEMON ZONE - High-performance gaming lounges, motion simulators, curated game catalog, and fresh seat-side cafeteria ordering.">{% endblock %}
+    {% block meta_robots %}<meta name="robots" content="index, follow">{% endblock %}
     <title>{% block title %}DEMON ZONE{% endblock %}</title>
+    <link rel="canonical" href="{% block canonical_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
+    <meta property="og:site_name" content="DEMON ZONE">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}DEMON ZONE | Gaming Lounge &amp; Cafeteria{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}High-refresh PC gaming lounges, PS5/PS4 console arenas, motion simulators, and seat-side cafeteria ordering.{% endblock %}">
+    <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{% block twitter_title %}DEMON ZONE | Gaming Lounge &amp; Cafeteria{% endblock %}">
+    <meta name="twitter:description" content="{% block twitter_description %}Reserve your gaming station and order cafeteria bites straight to your seat.{% endblock %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    {% block extra_head %}{% endblock %}
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <div class="page-shell">
         <div class="ambient ambient-a" aria-hidden="true"></div>
         <div class="ambient ambient-b" aria-hidden="true"></div>
@@ -32,6 +45,7 @@
             <nav id="site-nav" class="site-nav" aria-label="Main navigation">
                 <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">Home</a>
                 <a href="{% url 'browse' %}" class="{% if request.resolver_match.url_name == 'browse' or request.resolver_match.url_name == 'game-detail' %}is-active{% endif %}">Browse</a>
+                <a href="{% url 'stations' %}" class="{% if request.resolver_match.url_name == 'stations' %}is-active{% endif %}">Stations</a>
                 <a href="{% url 'book-station' %}" class="{% if request.resolver_match.url_name == 'book-station' %}is-active{% endif %}">Book Slot</a>
                 <a href="{% url 'cafeteria' %}" class="{% if request.resolver_match.url_name == 'cafeteria' or request.resolver_match.url_name == 'cart' %}is-active{% endif %}">
                     Cafeteria
@@ -51,7 +65,7 @@
             </nav>
         </header>
 
-        <main>
+        <main id="main-content" tabindex="-1">
             {% if messages %}
                 <section class="flash-stack" aria-live="polite">
                     {% for message in messages %}
@@ -69,9 +83,11 @@
             <div>
                 <h3>DEMON ZONE</h3>
                 <p>Curated gaming culture with high-refresh PC arenas, next-gen consoles, motion simulators, and seat-side cafeteria service.</p>
+                <p class="muted">Open daily 10:00 AM - 12:00 AM IST &middot; Station rates Rs. 80 - Rs. 250/hr</p>
             </div>
             <div class="footer-links">
                 <a href="{% url 'browse' %}">Explore library</a>
+                <a href="{% url 'stations' %}">Stations &amp; pricing</a>
                 <a href="{% url 'book-station' %}">Book gaming slot</a>
                 <a href="{% url 'cafeteria' %}">Cafeteria menu</a>
                 {% if request.user.is_authenticated %}
@@ -80,12 +96,22 @@
                 {% else %}
                     <a href="{% url 'signup' %}">Create account</a>
                 {% endif %}
+                <a href="{% url 'privacy' %}">Privacy Policy</a>
+                <a href="{% url 'terms' %}">Terms &amp; Cancellation</a>
                 {% if request.user.is_staff %}
                     <a href="/admin/">Admin</a>
                 {% endif %}
             </div>
         </footer>
     </div>
+    <dialog id="confirm-dialog" class="confirm-dialog glass-card" aria-labelledby="confirm-dialog-title">
+        <h2 id="confirm-dialog-title">Confirm action</h2>
+        <p id="confirm-dialog-message" class="muted"></p>
+        <div class="hero-actions">
+            <button type="button" id="confirm-dialog-cancel" class="button-secondary button-sm">Keep it</button>
+            <button type="button" id="confirm-dialog-ok" class="button-danger-soft">Confirm</button>
+        </div>
+    </dialog>
     <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
     <script src="{% static 'js/site.js' %}" defer></script>
 </body>

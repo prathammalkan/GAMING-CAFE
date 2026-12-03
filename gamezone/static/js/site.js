@@ -36,11 +36,43 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // Confirmation prompts for destructive actions
+    // Accessible confirmation dialog for destructive actions
+    const confirmDialog = document.getElementById("confirm-dialog");
+    const confirmMsgEl = document.getElementById("confirm-dialog-message");
+    const confirmCancelBtn = document.getElementById("confirm-dialog-cancel");
+    const confirmOkBtn = document.getElementById("confirm-dialog-ok");
+    let pendingConfirmForm = null;
+
+    if (confirmDialog && confirmCancelBtn && confirmOkBtn) {
+        confirmCancelBtn.addEventListener("click", () => {
+            pendingConfirmForm = null;
+            confirmDialog.close();
+        });
+        confirmOkBtn.addEventListener("click", () => {
+            const targetForm = pendingConfirmForm;
+            pendingConfirmForm = null;
+            confirmDialog.close();
+            if (targetForm) {
+                targetForm.dataset.confirmed = "1";
+                targetForm.requestSubmit();
+            }
+        });
+    }
+
     document.querySelectorAll("form[data-confirm]").forEach((form) => {
         form.addEventListener("submit", (event) => {
+            if (form.dataset.confirmed === "1") {
+                delete form.dataset.confirmed;
+                return;
+            }
             const message = form.getAttribute("data-confirm");
-            if (message && !window.confirm(message)) {
+            if (!message) return;
+            if (confirmDialog && typeof confirmDialog.showModal === "function" && confirmMsgEl) {
+                event.preventDefault();
+                pendingConfirmForm = form;
+                confirmMsgEl.textContent = message;
+                confirmDialog.showModal();
+            } else if (!window.confirm(message)) {
                 event.preventDefault();
             }
         });
@@ -64,14 +96,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const availabilityBox = document.getElementById("availability-slots");
 
         const now = new Date();
-        const localToday = [
-            now.getFullYear(),
-            String(now.getMonth() + 1).padStart(2, "0"),
-            String(now.getDate()).padStart(2, "0"),
+        const formatIsoDate = (dt) => [
+            dt.getFullYear(),
+            String(dt.getMonth() + 1).padStart(2, "0"),
+            String(dt.getDate()).padStart(2, "0"),
         ].join("-");
+        const localToday = formatIsoDate(now);
+        const maxBookingDate = new Date(now.getTime());
+        maxBookingDate.setDate(maxBookingDate.getDate() + 60);
 
         if (dateInput) {
             dateInput.min = localToday;
+            dateInput.max = formatIsoDate(maxBookingDate);
             if (!dateInput.value) {
                 dateInput.value = localToday;
             }
@@ -88,18 +124,25 @@ document.addEventListener("DOMContentLoaded", () => {
             return `${startVal} - ${endH}:${endM}`;
         }
 
+        let availabilityAbortController = null;
+
         async function refreshAvailability(stationId, dateVal) {
             if (!availabilityBox) return;
+            if (availabilityAbortController) {
+                availabilityAbortController.abort();
+            }
             if (!stationId || !dateVal) {
                 availabilityBox.innerHTML = '<span class="muted">Select a station and date to view booked windows.</span>';
                 return;
             }
             const endpoint = bookingForm.getAttribute("data-availability-url");
             if (!endpoint) return;
+            availabilityAbortController = new AbortController();
             availabilityBox.innerHTML = '<span class="muted">Checking station schedule...</span>';
             try {
                 const res = await fetch(`${endpoint}?station=${encodeURIComponent(stationId)}&date=${encodeURIComponent(dateVal)}`, {
                     headers: { "Accept": "application/json" },
+                    signal: availabilityAbortController.signal,
                 });
                 if (!res.ok) throw new Error("Failed");
                 const data = await res.json();
@@ -114,7 +157,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     span.textContent = `Booked: ${slot.start} - ${slot.end}`;
                     availabilityBox.appendChild(span);
                 });
-            } catch (_err) {
+            } catch (err) {
+                if (err && err.name === "AbortError") return;
                 availabilityBox.innerHTML = '<span class="muted">Overlap protection will verify your slot on submit.</span>';
             }
         }
@@ -156,22 +200,35 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        function selectStation(option) {
+        function selectStation(option, moveFocus = false) {
             stationOptions.forEach((opt) => {
                 opt.classList.remove("selected");
                 opt.setAttribute("aria-checked", "false");
+                opt.setAttribute("tabindex", "-1");
             });
             option.classList.add("selected");
             option.setAttribute("aria-checked", "true");
+            option.setAttribute("tabindex", "0");
+            if (moveFocus) option.focus();
             updateEstimation();
         }
 
         stationOptions.forEach((option) => {
             option.addEventListener("click", () => selectStation(option));
             option.addEventListener("keydown", (event) => {
+                const visibleOptions = stationOptions.filter((opt) => !opt.classList.contains("is-hidden"));
+                const idx = visibleOptions.indexOf(option);
                 if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     selectStation(option);
+                } else if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                    event.preventDefault();
+                    const next = visibleOptions[(idx + 1) % visibleOptions.length];
+                    if (next) selectStation(next, true);
+                } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                    event.preventDefault();
+                    const prev = visibleOptions[(idx - 1 + visibleOptions.length) % visibleOptions.length];
+                    if (prev) selectStation(prev, true);
                 }
             });
         });
@@ -237,6 +294,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
                 const data = await response.json();
+                if (response.status === 401 && data.login_url) {
+                    window.location.href = data.login_url;
+                    return;
+                }
                 if (!response.ok || !data.ok) {
                     showToast(data.error || "Could not update tray.");
                     return;

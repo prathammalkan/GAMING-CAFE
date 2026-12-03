@@ -1,10 +1,21 @@
 {% extends "base.html" %}
 
 {% block title %}DEMON ZONE | {{ game.title }}{% endblock %}
+{% block meta_description %}<meta name="description" content="{{ game.short_description|truncatechars:155 }}">{% endblock %}
+{% block og_title %}DEMON ZONE | {{ game.title }}{% endblock %}
+{% block og_description %}{{ game.tagline }}{% endblock %}
+{% block twitter_title %}DEMON ZONE | {{ game.title }}{% endblock %}
+{% block twitter_description %}{{ game.tagline }}{% endblock %}
+{% block extra_head %}
+<script type="application/ld+json">{{ game_json_ld }}</script>
+{% endblock %}
 
 {% block content %}
 <section class="detail-hero glass-card">
-    <div class="detail-backdrop" style="background-image: linear-gradient(135deg, rgba(7, 10, 23, 0.25), rgba(7, 10, 23, 0.9)), url('{{ game.banner_url }}');"></div>
+    <div class="detail-backdrop">
+        <img class="detail-backdrop-img" src="{{ game.banner_url }}" alt="" aria-hidden="true" fetchpriority="high" width="1600" height="900">
+        <div class="detail-backdrop-overlay" aria-hidden="true"></div>
+    </div>
     <div class="detail-grid">
         <div class="detail-copy">
             <span class="eyebrow">{{ game.hero_badge }}</span>
@@ -24,18 +35,22 @@
             </div>
             <div class="hero-actions">
                 <a class="button-primary" href="{% url 'book-station' %}?game={{ game.id }}">Book slot for this game</a>
-                <form action="{% url 'toggle-wishlist' game.slug %}" method="post">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{{ request.path }}">
-                    <button class="button-secondary" type="submit">
-                        {% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}
-                    </button>
-                </form>
+                {% if request.user.is_authenticated %}
+                    <form action="{% url 'toggle-wishlist' game.slug %}" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button class="button-secondary" type="submit">
+                            {% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}
+                        </button>
+                    </form>
+                {% else %}
+                    <a class="button-secondary" href="{% url 'login' %}?next={{ request.path|urlencode }}">Login to save</a>
+                {% endif %}
                 <a class="button-secondary" href="{% url 'browse' %}">Back to browse</a>
             </div>
         </div>
         <aside class="detail-side glass-card">
-            <img src="{{ game.cover_url }}" alt="{{ game.title }} cover">
+            <img src="{{ game.cover_url }}" alt="{{ game.title }} cover" width="320" height="400">
             <div class="side-stat">
                 <span>Critic score</span>
                 <strong>{{ game.critic_score }}/100</strong>
@@ -51,9 +66,10 @@
                 </div>
             {% endif %}
             <div class="side-stat">
-                <span>Session rate</span>
+                <span>Title pass</span>
                 <strong>Rs. {{ game.active_price }}</strong>
             </div>
+            <p class="helptext">Included at no extra game fee when you book any compatible station (Rs. 80 - Rs. 250/hr).</p>
             <div class="platform-list">
                 {% for platform in game.platforms.all %}
                     <span class="chip">{{ platform.name }}</span>
@@ -131,7 +147,7 @@
                 </div>
             </form>
             {% if existing_review %}
-                <form method="post" action="{% url 'delete-review' game.slug %}" data-confirm="Remove your review for {{ game.title }}?" style="margin-top: 0.75rem;">
+                <form method="post" action="{% url 'delete-review' game.slug %}" data-confirm="Remove your review for {{ game.title }}?" class="mt-sm">
                     {% csrf_token %}
                     <button class="button-danger-soft" type="submit">Delete my review</button>
                 </form>

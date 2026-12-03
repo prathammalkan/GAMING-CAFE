@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}DEMON ZONE | Book Slot{% endblock %}
+{% block meta_robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
 <section class="browse-header glass-card">
@@ -8,6 +9,11 @@
         <span class="eyebrow">Reservations</span>
         <h1>Book your gaming slot</h1>
         <p>Select a PC rig, console lounge, or motion simulator, preview open windows in real time, and lock in your session.</p>
+        {% if selected_game_obj and compatible_types %}
+            <p class="helptext">
+                Selected game: <strong>{{ selected_game_obj.title }}</strong> &mdash; compatible stations are highlighted below.
+            </p>
+        {% endif %}
     </div>
 </section>
 
@@ -31,10 +37,10 @@
 
         <div class="station-grid" role="radiogroup" aria-label="Available gaming stations">
             {% for station in stations %}
-                <div class="station-option glass-card {% if selected_station == station.id|stringformat:'s' %}selected{% endif %}"
+                <div class="station-option glass-card {% if selected_station == station.id|stringformat:'s' %}selected{% endif %}{% if compatible_types and station.station_type not in compatible_types %} is-incompatible{% endif %}"
                      role="radio"
                      aria-checked="{% if selected_station == station.id|stringformat:'s' %}true{% else %}false{% endif %}"
-                     tabindex="0"
+                     tabindex="{% if selected_station == station.id|stringformat:'s' or forloop.first and not selected_station %}0{% else %}-1{% endif %}"
                      data-id="{{ station.id }}"
                      data-type="{{ station.station_type }}"
                      data-name="{{ station.name }}"
@@ -42,6 +48,9 @@
                     <div class="station-type-tag">{{ station.get_station_type_display }}</div>
                     <h3>{{ station.name }}</h3>
                     <p class="station-price">Rs. {{ station.price_per_hour }}/hr</p>
+                    {% if compatible_types and station.station_type in compatible_types %}
+                        <span class="chip">Compatible</span>
+                    {% endif %}
                 </div>
             {% empty %}
                 <p class="muted">No gaming stations available at the moment.</p>
@@ -99,12 +108,12 @@
 
         <div class="availability-box">
             <span class="mini-label">Live Station Schedule</span>
-            <div id="availability-slots" class="slot-pills">
+            <div id="availability-slots" class="slot-pills" aria-live="polite">
                 <span class="muted">Select a station and date to view booked windows.</span>
             </div>
         </div>
 
-        <div class="summary-box">
+        <div class="summary-box" aria-live="polite">
             <div class="summary-line">
                 <span>Selected Station</span>
                 <strong id="summary-station">None selected</strong>
@@ -129,7 +138,7 @@
         </div>
 
         <p class="muted">
-            Overlap protection is enabled automatically. Payment is settled at the counter upon arrival.
+            Hourly station rate covers your rig and all installed catalog titles. Overlap protection is enabled automatically and payment is settled at the counter upon arrival.
         </p>
 
         <div class="hero-actions">

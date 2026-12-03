@@ -5,7 +5,14 @@ from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
-    help = "Create or update a superuser from environment variables."
+    help = "Create a superuser from environment variables without overwriting existing passwords."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--reset-password",
+            action="store_true",
+            help="Explicitly update an existing superuser's password to DJANGO_SUPERUSER_PASSWORD.",
+        )
 
     def handle(self, *args, **options):
         username = os.getenv("DJANGO_SUPERUSER_USERNAME", "").strip()
@@ -42,7 +49,10 @@ class Command(BaseCommand):
             user.is_superuser = True
             updated = True
 
-        if created or not user.check_password(password):
+        if created:
+            user.set_password(password)
+            updated = True
+        elif options.get("reset_password") and not user.check_password(password):
             user.set_password(password)
             updated = True
 

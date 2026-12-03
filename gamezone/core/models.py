@@ -1,16 +1,21 @@
+import datetime
+import re
 from decimal import Decimal
 from urllib.parse import parse_qs, urlparse
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 
 hex_color_validator = RegexValidator(
     regex=r"^#[0-9A-Fa-f]{6}$",
     message="Enter a valid 6-digit hex color code (e.g. #FF5A36).",
 )
+YOUTUBE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
 class TimeStampedModel(models.Model):
@@ -115,22 +120,27 @@ class Game(TimeStampedModel):
         if parsed.scheme != "https":
             return ""
         host = parsed.netloc.lower()
-        if host in {"www.youtube.com", "youtube.com", "m.youtube.com"}:
+        if host in {"www.youtube.com", "youtube.com", "m.youtube.com", "www.youtube-nocookie.com"}:
             if parsed.path.startswith("/embed/"):
                 video_id = parsed.path.split("/embed/")[-1].split("/")[0]
-            else:
+            elif host != "www.youtube-nocookie.com":
                 video_id = parse_qs(parsed.query).get("v", [""])[0]
-            return f"https://www.youtube-nocookie.com/embed/{video_id}" if video_id else ""
-        if host == "www.youtube-nocookie.com" and parsed.path.startswith("/embed/"):
-            return raw
+            else:
+                video_id = ""
+            if YOUTUBE_ID_RE.match(video_id):
+                return f"https://www.youtube-nocookie.com/embed/{video_id}"
+            return ""
         if host == "youtu.be":
             video_id = parsed.path.strip("/").split("/")[0]
-            return f"https://www.youtube-nocookie.com/embed/{video_id}" if video_id else ""
+            if YOUTUBE_ID_RE.match(video_id):
+                return f"https://www.youtube-nocookie.com/embed/{video_id}"
+            return ""
         if host in {"vimeo.com", "www.vimeo.com"}:
             video_id = parsed.path.strip("/").split("/")[0]
             return f"https://player.vimeo.com/video/{video_id}" if video_id.isdigit() else ""
         if host == "player.vimeo.com" and parsed.path.startswith("/video/"):
-            return raw
+            video_id = parsed.path.split("/video/")[-1].split("/")[0]
+            return f"https://player.vimeo.com/video/{video_id}" if video_id.isdigit() else ""
         return ""
 
 
@@ -235,8 +245,67 @@ class GameBooking(TimeStampedModel):
         return f"{self.user.username} - {self.station.name} on {self.booking_date} at {self.start_time}"
 
     @property
+    def start_datetime(self):
+        tz = timezone.get_current_timezone()
+        naive = datetime.datetime.combine(self.booking_date, self.start_time)
+        return timezone.make_aware(naive, tz)
+
+    @property
+    def end_datetime(self):
+        return self.start_datetime + datetime.timedelta(hours=self.duration_hours)
+
+    @property
+    def is_upcoming_or_active(self):
+        return self.status in {"PENDING", "CONFIRMED"} and self.end_datetime > timezone.localtime()
+
+    @property
     def can_cancel(self):
-        return self.status in {"PENDING", "CONFIRMED"}
+        if self.status not in {"PENDING", "CONFIRMED"}:
+            return False
+        return self.start_datetime > timezone.localtime()
+
+    @classmethod
+    def overlapping_candidates(cls, station, target_date, exclude_pk=None):
+        """Return active bookings for station touching target_date (including overnight)."""
+        prev_date = target_date - datetime.timedelta(days=1)
+        next_date = target_date + datetime.timedelta(days=1)
+        qs = cls.objects.filter(
+            station=station,
+            booking_date__in=[prev_date, target_date, next_date],
+            status__in=["CONFIRMED", "PENDING"],
+        ).order_by("booking_date", "start_time")
+        if exclude_pk is not None:
+            qs = qs.exclude(pk=exclude_pk)
+        return qs
+
+    @classmethod
+    def has_slot_overlap(cls, station, booking_date, start_time, duration_hours, exclude_pk=None):
+        start_dt = datetime.datetime.combine(booking_date, start_time)
+        end_dt = start_dt + datetime.timedelta(hours=duration_hours)
+        for existing in cls.overlapping_candidates(station, booking_date, exclude_pk=exclude_pk):
+            b_start = datetime.datetime.combine(existing.booking_date, existing.start_time)
+            b_end = b_start + datetime.timedelta(hours=existing.duration_hours)
+            if start_dt < b_end and end_dt > b_start:
+                return True
+        return False
+
+    def clean(self):
+        super().clean()
+        if not self.station_id or not self.booking_date or not self.start_time or not self.duration_hours:
+            return
+        if self.status in {"PENDING", "CONFIRMED"}:
+            if not self.station.is_available:
+                raise ValidationError({"station": "Selected gaming station is currently unavailable."})
+            if self.has_slot_overlap(
+                self.station,
+                self.booking_date,
+                self.start_time,
+                self.duration_hours,
+                exclude_pk=self.pk,
+            ):
+                raise ValidationError(
+                    f"Sorry, {self.station.name} is already booked during that time slot."
+                )
 
 
 class FoodItem(TimeStampedModel):

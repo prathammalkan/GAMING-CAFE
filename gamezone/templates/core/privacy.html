@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}DEMON ZONE | Privacy Policy{% endblock %}
+{% block meta_description %}<meta name="description" content="DEMON ZONE Privacy Policy and Digital Personal Data Protection (DPDP Act 2023) user rights, data retention, and account controls.">{% endblock %}
+
+{% block content %}
+<section class="glass-card review-card legal-doc">
+    <span class="eyebrow">Legal &amp; DPDP Act 2023</span>
+    <h1>Privacy Policy</h1>
+    <p class="muted">Last updated: December 2026</p>
+
+    <h2>1. Data We Collect</h2>
+    <p>When you create a DEMON ZONE account, book a gaming station, place a cafeteria order, or post a review, we store your username, optional email address, reservation history, order details, wishlist items, and review content.</p>
+
+    <h2>2. Purpose &amp; Lawful Basis</h2>
+    <p>We process this data strictly to manage your station reservations, fulfill seat-side cafeteria orders, prevent double-bookings, maintain account security, and display your public game reviews.</p>
+
+    <h2>3. Your Rights Under India DPDP Act 2023</h2>
+    <ul>
+        <li><strong>Access &amp; Portability:</strong> Export all your personal records in JSON format anytime from your <a class="text-link" href="{% url 'dashboard' %}">Player Dashboard</a>.</li>
+        <li><strong>Correction &amp; Erasure:</strong> Permanently delete your account and associated personal records from your Dashboard, or remove individual reviews and wishlist entries anytime.</li>
+        <li><strong>Consent Withdrawal:</strong> You may withdraw consent at any time by deleting your account.</li>
+    </ul>
+
+    <h2>4. Cookies &amp; Security</h2>
+    <p>We use essential HTTP-only session and CSRF cookies for authentication and cafeteria tray state. We do not sell or share personal data with third-party ad networks.</p>
+</section>
+{% endblock %}

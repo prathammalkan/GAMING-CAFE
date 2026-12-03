@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 
 {% block title %}DEMON ZONE | Cafeteria{% endblock %}
+{% block meta_description %}<meta name="description" content="Order loaded burgers, peri-peri fries, hand-tossed pizzas, cold coffee, and energy drinks delivered straight to your gaming station at DEMON ZONE.">{% endblock %}
+{% block extra_head %}
+<script type="application/ld+json">{{ menu_json_ld }}</script>
+{% endblock %}
 
 {% block content %}
 <section class="browse-header glass-card">
@@ -54,17 +58,21 @@
 
                     <div class="food-footer">
                         <div>
-                            <strong class="stat-value" style="font-size: 1.15rem; margin: 0;">Rs. {{ item.price }}</strong>
+                            <strong class="stat-value food-price">Rs. {{ item.price }}</strong>
                             <small class="eyebrow" data-item-qty="{{ item.id }}" {% if not cart or item.id|stringformat:'s' not in cart %}hidden{% endif %}>
                                 {% for cid, qty in cart.items %}{% if cid == item.id|stringformat:'s' %}{{ qty }} in tray{% endif %}{% endfor %}
                             </small>
                         </div>
 
-                        <form action="{% url 'cart-add' item.id %}" method="post" data-ajax-cart>
-                            {% csrf_token %}
-                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button type="submit" class="button-primary button-sm">+ Add to Tray</button>
-                        </form>
+                        {% if request.user.is_authenticated %}
+                            <form action="{% url 'cart-add' item.id %}" method="post" data-ajax-cart>
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" class="button-primary button-sm">+ Add to Tray</button>
+                            </form>
+                        {% else %}
+                            <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="button-primary button-sm">+ Add to Tray</a>
+                        {% endif %}
                     </div>
                 </div>
             </article>

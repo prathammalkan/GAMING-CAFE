@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 
 {% block title %}DEMON ZONE | Home{% endblock %}
+{% block meta_description %}<meta name="description" content="Book high-refresh PC gaming stations, PS5/PS4 console lounges, and motion simulators at DEMON ZONE with seat-side cafeteria delivery.">{% endblock %}
+{% block extra_head %}
+<script type="application/ld+json">{{ local_business_json_ld }}</script>
+{% endblock %}
 
 {% block content %}
 {% if not database_ready %}
@@ -12,7 +16,10 @@
 
 <section class="hero-panel">
     {% if featured_game %}
-        <div class="hero-media" style="background-image: linear-gradient(135deg, rgba(9, 12, 28, 0.22), rgba(9, 12, 28, 0.9)), url('{{ featured_game.banner_url }}');"></div>
+        <div class="hero-media">
+            <img class="hero-media-img" src="{{ featured_game.banner_url }}" alt="" aria-hidden="true" fetchpriority="high" width="1600" height="900">
+            <div class="hero-media-overlay" aria-hidden="true"></div>
+        </div>
         <div class="hero-content">
             <span class="eyebrow">{{ featured_game.hero_badge }}</span>
             <h1>{{ featured_game.title }}</h1>
@@ -32,10 +39,10 @@
         </div>
         <div class="hero-side-card glass-card">
             <p class="mini-label">Editor's frame</p>
-            <img src="{{ featured_game.cover_url }}" alt="{{ featured_game.title }} cover">
+            <img src="{{ featured_game.cover_url }}" alt="{{ featured_game.title }} cover" width="320" height="400">
             <div class="side-card-text">
                 <strong>{{ featured_game.title }}</strong>
-                <span>From Rs. {{ featured_game.active_price }}</span>
+                <span>Title pass Rs. {{ featured_game.active_price }} &middot; Included w/ station</span>
             </div>
         </div>
     {% else %}
@@ -53,7 +60,7 @@
 
 <section class="stats-grid">
     <article class="stat-card glass-card">
-        <span class="stat-value">{{ total_stations|default:"12" }}</span>
+        <span class="stat-value">{{ total_stations }}</span>
         <span class="stat-label">Active Stations</span>
     </article>
     <article class="stat-card glass-card">
@@ -61,7 +68,7 @@
         <span class="stat-label">Games in Catalog</span>
     </article>
     <article class="stat-card glass-card">
-        <span class="stat-value">{{ total_food_items|default:"8" }}</span>
+        <span class="stat-value">{{ total_food_items }}</span>
         <span class="stat-label">Cafeteria Items</span>
     </article>
     <article class="stat-card glass-card">
@@ -79,7 +86,7 @@
 </section>
 <section class="genre-grid">
     {% for genre in genres %}
-        <a class="genre-card" href="{% url 'browse' %}?genre={{ genre.slug }}" style="--accent: {{ genre.accent_color }};">
+        <a class="genre-card" href="{% url 'browse' %}?genre={{ genre.slug }}">
             <span class="genre-icon">{{ genre.icon|upper|slice:":1" }}</span>
             <div>
                 <h3>{{ genre.name }}</h3>

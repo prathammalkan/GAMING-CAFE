@@ -1,9 +1,0 @@
-.vercel/
-node_modules/
-.env
-.env.*
-*.sqlite3
-staticfiles/
-__pycache__/
-*.py[cod]
-.venv/

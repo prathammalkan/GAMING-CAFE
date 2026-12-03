@@ -21,7 +21,7 @@ RUNNING_BUILD_CMD = len(sys.argv) > 1 and sys.argv[1] in {
     "migrate",
 }
 
-DEBUG = os.getenv("DEBUG", "False" if IS_HOSTED_ENV else "True") == "True"
+DEBUG = os.getenv("DEBUG", "False") == "True"
 
 _env_secret_key = os.getenv("SECRET_KEY", "").strip()
 if _env_secret_key:
@@ -54,7 +54,7 @@ def normalize_host(value):
 
 
 ALLOWED_HOSTS = split_csv(
-    os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost,.vercel.app,.railway.app")
+    os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost")
 )
 for env_host_var in (
     "RAILWAY_PUBLIC_DOMAIN",
@@ -77,6 +77,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.sitemaps",
     "core",
 ]
 
@@ -116,6 +117,7 @@ WSGI_APPLICATION = "gamezone.wsgi.application"
 # Database
 
 database_url = os.getenv("DATABASE_URL", "").strip()
+ALLOW_COLLECTSTATIC_WITHOUT_DB = len(sys.argv) > 1 and sys.argv[1] == "collectstatic"
 
 if database_url:
     DATABASES = {
@@ -125,18 +127,24 @@ if database_url:
             ssl_require=not DEBUG,
         )
     }
+elif IS_HOSTED_ENV and not RUNNING_TEST and not ALLOW_COLLECTSTATIC_WITHOUT_DB:
+    raise ImproperlyConfigured(
+        "DATABASE_URL environment variable is required in hosted environments (Vercel/Railway)."
+    )
 else:
-    if os.getenv("VERCEL") == "1":
-        db_path = Path("/tmp") / "db.sqlite3"
-    else:
-        db_path = BASE_DIR / "db.sqlite3"
-
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": db_path,
+            "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "gamezone-cache",
+    }
+}
 
 
 # Password validation
@@ -198,9 +206,7 @@ LOGOUT_REDIRECT_URL = "/"
 
 # CSRF & Security hardening
 
-CSRF_TRUSTED_ORIGINS = split_csv(
-    os.getenv("CSRF_TRUSTED_ORIGINS", "https://*.vercel.app,https://*.railway.app")
-)
+CSRF_TRUSTED_ORIGINS = split_csv(os.getenv("CSRF_TRUSTED_ORIGINS", ""))
 for env_host_var in (
     "RAILWAY_PUBLIC_DOMAIN",
     "VERCEL_URL",
@@ -231,3 +237,53 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 7
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 X_FRAME_OPTIONS = "DENY"
+
+# Email configuration (console fallback when EMAIL_HOST is unset)
+if os.getenv("EMAIL_HOST", "").strip():
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.getenv("EMAIL_HOST", "").strip()
+    EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
+    EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "").strip()
+    EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True") == "True"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "DEMON ZONE <noreply@demonzone.gg>")
+
+# Structured audit and security logging
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "structured": {
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "structured",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO",
+    },
+    "loggers": {
+        "django.security": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "django.request": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "core.audit": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}

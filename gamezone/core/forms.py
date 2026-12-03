@@ -11,6 +11,9 @@ from .models import Game, GamingStation, Review
 User = get_user_model()
 
 
+MAX_BOOKING_ADVANCE_DAYS = 60
+
+
 class SignUpForm(UserCreationForm):
     email = forms.EmailField(
         required=False,
@@ -20,6 +23,13 @@ class SignUpForm(UserCreationForm):
                 "autocomplete": "email",
             }
         ),
+    )
+    accept_terms = forms.BooleanField(
+        required=True,
+        label="I accept the Privacy Policy and Terms & Conditions (DPDP Act 2023 consent).",
+        error_messages={
+            "required": "You must accept the Privacy Policy and Terms & Conditions to create an account."
+        },
     )
 
     class Meta(UserCreationForm.Meta):
@@ -102,8 +112,14 @@ class BookingForm(forms.Form):
         start_time = cleaned.get("start_time")
         if booking_date and start_time:
             now = timezone.localtime()
+            max_date = now.date() + datetime.timedelta(days=MAX_BOOKING_ADVANCE_DAYS)
             if booking_date < now.date():
                 self.add_error("booking_date", "Booking date cannot be in the past.")
+            elif booking_date > max_date:
+                self.add_error(
+                    "booking_date",
+                    f"Bookings can only be scheduled up to {MAX_BOOKING_ADVANCE_DAYS} days in advance.",
+                )
             elif booking_date == now.date():
                 slot_dt = timezone.make_aware(
                     datetime.datetime.combine(booking_date, start_time),
@@ -127,4 +143,11 @@ class CheckoutForm(forms.Form):
             "min_length": "Please enter a valid station or table identifier.",
             "max_length": "Location name must be 100 characters or fewer.",
         },
+    )
+
+
+class DeleteAccountForm(forms.Form):
+    password = forms.CharField(
+        label="Confirm your password",
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
     )

@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 
 {% block title %}DEMON ZONE | Browse{% endblock %}
+{% block meta_description %}<meta name="description" content="Explore DEMON ZONE's curated PC, PS5, PS4, and racing/bike simulator game catalog. Filter by genre, platform, or rating.">{% endblock %}
+{% block canonical_url %}{{ request.scheme }}://{{ request.get_host }}{% url 'browse' %}{% endblock %}
 
 {% block content %}
 <section class="browse-header glass-card">

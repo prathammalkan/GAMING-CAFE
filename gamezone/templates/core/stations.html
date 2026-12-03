@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}DEMON ZONE | Stations &amp; Pricing{% endblock %}
+{% block meta_description %}<meta name="description" content="Compare DEMON ZONE hourly rates across VIP PC lounges, PS5 Pro consoles, PS4 zones, Formula Car motion rigs, and Superbike simulators.">{% endblock %}
+
+{% block content %}
+<section class="browse-header glass-card">
+    <div class="browse-header-row">
+        <div>
+            <span class="eyebrow">Hardware &amp; Rates</span>
+            <h1>Gaming stations &amp; hourly pricing</h1>
+            <p>All catalog titles are included with your hourly station rate. Pick a rig and lock your window online.</p>
+        </div>
+        <a href="{% url 'book-station' %}" class="button-primary">Book a Slot</a>
+    </div>
+</section>
+
+<section class="station-grid">
+    {% for station in stations %}
+        <article class="station-option glass-card">
+            <div class="station-type-tag">{{ station.get_station_type_display }}</div>
+            <h3>{{ station.name }}</h3>
+            <p class="station-price">Rs. {{ station.price_per_hour }}/hr</p>
+            <div class="hero-actions mt-sm">
+                <a class="button-secondary button-sm" href="{% url 'book-station' %}?station={{ station.id }}">Reserve Seat</a>
+            </div>
+        </article>
+    {% empty %}
+        <article class="empty-card glass-card">
+            <h3>No stations listed yet</h3>
+            <p>Gaming stations will appear here once configured by the lounge team.</p>
+        </article>
+    {% endfor %}
+</section>
+{% endblock %}

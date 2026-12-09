@@ -1,6 +1,11 @@
 # DEMON ZONE — Gaming Cafe & Booking Platform
 
-> A full-stack gaming lounge booking, station management, catalog wishlist, and cafe commerce platform built with Django 6, PostgreSQL (Neon), and WhiteNoise.
+[![CI](https://github.com/prathammalkan/GAMING-CAFE/actions/workflows/ci.yml/badge.svg)](https://github.com/prathammalkan/GAMING-CAFE/actions/workflows/ci.yml)
+[![Live Production](https://img.shields.io/badge/Live-Vercel-000000?style=flat-square&logo=vercel)](https://gamezone-bay-theta.vercel.app)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](./LICENSE)
+[![Security Policy](https://img.shields.io/badge/Security-Policy-green.svg?style=flat-square)](./SECURITY.md)
+
+> A full-stack gaming lounge booking, station management, catalog wishlist, and cafe commerce platform built with Django 6, PostgreSQL (Neon), and WhiteNoise (`21` automated Django tests + strict `--deploy` checks).
 
 **Live Production:** https://gamezone-bay-theta.vercel.app  
 **Health Check:** https://gamezone-bay-theta.vercel.app/health/

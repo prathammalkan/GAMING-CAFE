@@ -12,6 +12,12 @@
 
 ---
 
+## Try a station listing with synthetic data
+
+Install the Python dependencies, then run `python scripts/smoke_local.py`. It migrates a temporary SQLite database, inserts a synthetic PC station, and checks that `/health/` succeeds and `/stations/` renders that station. No production credentials, database, or reservations are involved. CI runs the same smoke check.
+
+---
+
 ## Motive
 
 Physical gaming cafes struggle with manual WhatsApp/walk-in PC scheduling, double-booked overnight slots crossing midnight, and disconnected snack counter billing.  
@@ -64,26 +70,41 @@ Physical gaming cafes struggle with manual WhatsApp/walk-in PC scheduling, doubl
 
 ---
 
-## Local Setup & Verification Steps
+## Local setup
+
+Django reads process environment variables. Copying the example environment file alone does not configure the app. A local run uses SQLite when `DATABASE_URL` is unset.
 
 ```bash
 git clone https://github.com/prathammalkan/GAMING-CAFE.git
 cd GAMING-CAFE
 python -m venv .venv
-# Windows: .venv\Scripts\activate | macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
 ```
+
+macOS/Linux:
 
 ```bash
-# Run migrations & local server
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+unset DATABASE_URL
+export DEBUG=True
 python gamezone/manage.py migrate
 python gamezone/manage.py runserver
-
-# Run test suite & production security checks
-python gamezone/manage.py test core
-SECRET_KEY="local-check-key-at-least-50-characters-long-123456" DEBUG=False python gamezone/manage.py check --deploy
 ```
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+$env:DEBUG = "True"
+python gamezone/manage.py migrate
+python gamezone/manage.py runserver
+```
+
+Open `http://127.0.0.1:8000/stations/`. The local database starts empty; use Django admin to add stations. For deployment, configure a dedicated `SECRET_KEY`, a PostgreSQL `DATABASE_URL`, and `DEBUG=False` on the host rather than reusing local settings.
+
+Run `python gamezone/manage.py test core` for the Django suite.
 
 ---
 

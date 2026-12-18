@@ -26,6 +26,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Clean-clone smoke test with temporary SQLite
+        run: python -B scripts/smoke_local.py
       - name: Run Django tests
         run: python -B gamezone/manage.py test core
       - name: Run Django production deployment checks
